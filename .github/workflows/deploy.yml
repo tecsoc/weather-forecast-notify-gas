@@ -12,6 +12,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    concurrency: deploy-${{ github.ref }}
     steps:
       - name: Setup repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,7 +48,4 @@ jobs:
         env:
           DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-        run: |
-          : "${DEPLOYMENT_ID:?Missing DEPLOYMENT_ID}"
-          pnpm run push
-          pnpm run deploy -d "$COMMIT_MESSAGE" --deploymentId "$DEPLOYMENT_ID"
+        run: bash deployment/deploy.sh
