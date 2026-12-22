@@ -1,46 +1,53 @@
 name: Deploy
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
-    env:
-      ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
-      ID_TOKEN: ${{ secrets.ID_TOKEN }}
-      REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
-      CLIENT_ID: ${{ secrets.CLIENT_ID }}
-      CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
-      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
-      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
-
     steps:
       - name: Setup repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Setup pnpm
-        uses: pnpm/action-setup@v2
-        with:
-          version: 8.15.9
-      - name: pnmp install
-        run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Setup clasp
-        working-directory: deployment
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Verify deployment dependencies
         run: |
-          bash setup.sh
-          bash setup_claspjson.sh
-      - name: Copy appsscript.json
-        run: cp src/appsscript.json ~/
+          test ! -e yarn.lock && test ! -e package-lock.json || {
+            echo "::error::Use pnpm-lock.yaml as the only dependency lockfile."
+            exit 1
+          }
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm audit
+          node --test deployment/setup.test.mjs
 
+      - name: Setup clasp
+        if: github.event_name == 'push'
+        env:
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: node deployment/setup.mjs
       - name: Push & Deploy
-        working-directory: src
-        run : |
-          pnpm run push --force &&
-          pnpm run deploy -d "${{ github.event.head_commit.message }}" --deploymentId $DEPLOYMENT_ID
+        if: github.event_name == 'push'
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          : "${DEPLOYMENT_ID:?Missing DEPLOYMENT_ID}"
+          pnpm run push
+          pnpm run deploy -d "$COMMIT_MESSAGE" --deploymentId "$DEPLOYMENT_ID"
