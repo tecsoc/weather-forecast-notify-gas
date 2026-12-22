@@ -5,6 +5,7 @@
   "repository": "https://github.com/t-tecsoc/WeatherForecastNotify.git",
   "author": "t-tecsoc <25559838+t-tecsoc@users.noreply.github.com>",
   "license": "MIT",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "clasp": "clasp",
     "push": "clasp push -f",
@@ -15,10 +16,5 @@
   },
   "devDependencies": {
     "@types/google-apps-script": "^1.0.75"
-  },
-  "pnpm": {
-    "overrides": {
-      "zod@<4.6.6": "^4.6.7"
-    }
   }
 }

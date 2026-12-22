@@ -1,4 +1,6 @@
 node_modules/
+.clasp.json
+.clasprc.json
 
 # Created by https://www.toptal.com/developers/gitignore/api/macos,windows,linux,vim,vscode,appengine
 # Edit at https://www.toptal.com/developers/gitignore?templates=macos,windows,linux,vim,vscode,appengine
